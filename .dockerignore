@@ -1,0 +1,9 @@
+# Files NOT sent to Docker during `docker build` (smaller, faster, no secrets leaked into images)
+target/
+.git/
+.idea/
+.vscode/
+*.iml
+docs/
+*.md
+.env

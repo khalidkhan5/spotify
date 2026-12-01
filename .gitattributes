@@ -1,0 +1,7 @@
+# Store and check out text files with Linux line endings (LF).
+# The app is built and run on Linux (EC2). Shell scripts with Windows line endings (CRLF) fail there.
+* text=auto eol=lf
+*.jar binary
+*.mp3 binary
+*.ogg binary
+*.m4a binary

@@ -1,0 +1,81 @@
+# All environment-specific values (DB address, passwords, later S3 bucket and JWT secret)
+# come from ENVIRONMENT VARIABLES, written as ${NAME}. Nothing secret is stored in this file or in Git.
+# On AWS they are passed to the container with `docker run -e NAME=value` (see Phase 9).
+
+spring:
+  application:
+    name: spotify-clone
+
+  datasource:
+    url: ${DB_URL}                # e.g. jdbc:mysql://<rds-endpoint>:3306/spotify
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    open-in-view: false           # DB connections are released when the service method ends, not after the HTTP response
+    hibernate:
+      ddl-auto: validate          # Hibernate only CHECKS the schema; Flyway is the one that creates/changes it
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC          # store every timestamp in UTC
+
+  flyway:
+    locations: classpath:db/migration
+
+  servlet:
+    multipart:
+      max-file-size: 20MB         # bigger files are rejected with 413 Payload Too Large
+      max-request-size: 21MB      # file + the small form fields
+
+  mvc:
+    problemdetails:
+      enabled: true               # errors come back as JSON: {"status":409,"detail":"Email already registered",...}
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}         # at least 32 characters; used to SIGN tokens (HMAC-SHA256)
+    ttl: ${JWT_TTL:1h}            # how long a token stays valid (default 1 hour)
+    issuer: spotify-clone
+  storage:
+    bucket: ${S3_BUCKET}          # name of the private S3 bucket holding the audio
+    region: ${AWS_REGION:ap-south-1}
+    signed-url-ttl: ${SIGNED_URL_TTL:15m}   # how long a playback link works
+    # No AWS keys here: on EC2 the SDK picks up the server's IAM ROLE automatically.
+
+logging:
+  structured:
+    format:
+      console: ecs                # one JSON object per log line (easy to search in CloudWatch), incl. requestId
+  level:
+    org.jaudiotagger: WARN        # the audio library is very chatty at INFO
+
+server:
+  port: 8080
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus   # metrics + prometheus are ADMIN-only (SecurityConfig)
+  endpoint:
+    health:
+      show-details: always        # shows db + storage UP/DOWN in /actuator/health
+      probes:
+        enabled: true             # adds /actuator/health/liveness and /actuator/health/readiness
+  info:
+    env:
+      enabled: true
+  metrics:
+    tags:
+      application: spotify-clone  # added to every metric, useful once several apps report metrics
+
+info:
+  app:
+    name: spotify-clone
+    description: Backend-only Spotify clone for learning system design
