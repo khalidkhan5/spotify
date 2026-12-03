@@ -165,32 +165,34 @@
 Laptop: git push ──▶ GitHub ──▶ EC2 (browser terminal): git pull → docker build → docker run
 ```
 
-**Account & code**
-- [ ] AWS: turn on **MFA** for the **root user**, create an **IAM user** for daily work, pick one **region** (suggested `ap-south-1`)
-- [ ] GitHub repo, `git init` in `D:\spotify-clone`, first push
+**📖 Follow [DEPLOY_AWS.md](DEPLOY_AWS.md) step by step.** You do this part in the AWS Console. The checkboxes match its steps.
 
-**Server**
-- [ ] **EC2**: Amazon Linux 2023, **t3.small** (2 GB RAM for the Maven build inside Docker), 20 GB disk
-- [ ] **Security group**: 8080 from anywhere, 22 for EC2 Instance Connect
-- [ ] Connect from the browser (EC2 → Connect), install Docker + Git:
-  ```bash
-  sudo dnf install -y docker git
-  sudo systemctl enable --now docker
-  sudo usermod -aG docker ec2-user      # then disconnect + reconnect
-  ```
-- [ ] Give the server read access to the repo (**deploy key**) and `git clone`
+**Ready in the repo (written by Claude)**
+- [x] GitHub repo + first push (`khalidkhan5/spotify`)
+- [x] [deploy/deploy.sh](../deploy/deploy.sh): pull → build → replace container → wait for health
+- [x] [deploy/app.env.example](../deploy/app.env.example): template for the server's settings file
 
-**Database & storage**
-- [ ] **RDS MySQL 8**, not publicly accessible. Its security group allows 3306 **only from the EC2 security group**
-- [ ] **S3** bucket (private) + lifecycle rule deleting `pending/` after 1 day
-- [ ] **IAM role** on EC2: S3 access to this bucket + `AmazonSSMManagedInstanceCore`
-- [ ] Secrets (DB password, JWT secret) in **SSM Parameter Store**
+**AWS setup (you)**
+- [ ] 1. Region `ap-south-1` (+ MFA on root, IAM user)
+- [ ] 2. Security groups `spotify-app-sg` (8080, 22 via Instance Connect) and `spotify-db-sg` (3306 only from app-sg)
+- [ ] 3. **S3** bucket (private) + lifecycle rule deleting `pending/` after 1 day
+- [ ] 4. **IAM role** `spotify-ec2-role`: SSM core + inline S3/logs policy
+- [ ] 5. **RDS MySQL 8.4**, private, initial DB name `spotify`
+- [ ] 6. **EC2** `spotify-server` t3.small, role attached, **hop limit 2**, user data installs docker/git/mysql client
+- [ ] 7. Browser terminal works (`docker ps`)
+- [ ] 8. Deploy key + `git clone` to `~/spotify`
+- [ ] 9–10. `mysql` connects; app user `spotify_app` created (least privilege)
+- [ ] 11. `~/app.env` filled in, `chmod 600` (secrets live only here, never in Git)
 
 **Deploy & test**
-- [ ] `deploy.sh`: pull + build + replace the container with env vars set
-- [ ] Container logs → **CloudWatch Logs**
-- [ ] Test every phase's features in Swagger, upload 5–10 royalty-free songs, play them in the browser
+- [ ] 12. `bash ~/spotify/deploy/deploy.sh` → health UP
+- [ ] 13. Swagger tests: upload, play, search, likes, follows, playlists, failures, `/stream` Range
+- [ ] 14. Admin + `/actuator/prometheus`
+- [ ] 15. `EXPLAIN` checks on RDS
+- [ ] 16. Container logs → **CloudWatch Logs**, find a request by `requestId`
 - [ ] Mark Phases 1–9 ✅
+
+*Later improvement (Phase 10): move secrets from `~/app.env` into **SSM Parameter Store**.*
 
 **You'll learn:** VPC, subnets, security groups, IAM roles, managed DB, the real deployment loop.
 

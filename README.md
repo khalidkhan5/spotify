@@ -312,18 +312,12 @@ Laptop (D:\spotify-clone)        GitHub                  AWS EC2 server
 ## How to run (filled in as phases complete)
 
 - **Check the code compiles (laptop):** `mvn compile`
-- **Deploy (Phase 9, EC2 terminal):**
+- **First-time AWS setup:** follow **[docs/DEPLOY_AWS.md](docs/DEPLOY_AWS.md)** step by step (console clicks + server commands)
+- **Every deploy (EC2 browser terminal):**
   ```bash
-  git pull
-  docker build -t spotify-api .
-  docker rm -f api 2>/dev/null
-  docker run -d --name api -p 8080:8080 --restart unless-stopped \
-    -e DB_URL=jdbc:mysql://<rds-endpoint>:3306/spotify -e DB_USERNAME=admin -e DB_PASSWORD=... \
-    -e JWT_SECRET='<32+ random characters>' \
-    -e S3_BUCKET=<bucket-name> \
-    spotify-api
+  bash ~/spotify/deploy/deploy.sh     # git pull → docker build → replace container → wait for health
   ```
-  (Phase 9 wraps this in `deploy.sh`.)
+  Settings and secrets come from `~/app.env` on the server (template: [deploy/app.env.example](deploy/app.env.example)). That file is **never** in Git.
 - **Use:** `http://<ec2-public-ip>:8080/swagger-ui.html` · health: `/actuator/health` · ping: `/api/v1/ping`
 
 ---

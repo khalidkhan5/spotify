@@ -4,3 +4,5 @@ target/
 *.iml
 .env
 *.log
+app.env
+deploy/app.env
